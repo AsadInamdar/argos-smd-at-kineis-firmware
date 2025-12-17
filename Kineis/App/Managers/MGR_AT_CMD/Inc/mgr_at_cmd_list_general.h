@@ -211,6 +211,10 @@ bool bMGR_AT_CMD_MC_cmd(uint8_t *pu8_cmdParamString, enum atcmd_type_t e_exec_mo
  */
 bool bMGR_AT_CMD_TCXO_cmd(uint8_t *pu8_cmdParamString, enum atcmd_type_t e_exec_mode);
 
+bool bMGR_AT_CMD_SWSREAD_cmd(uint8_t *pu8_cmdParamString, enum atcmd_type_t e_exec_mode);
+bool bMGR_AT_CMD_SWSCFG_cmd(uint8_t *pu8_cmdParamString, enum atcmd_type_t e_exec_mode);
+
+
 #endif /* __MGR_AT_CMD_LIST_GENERAL_H */
 /**
  * @}

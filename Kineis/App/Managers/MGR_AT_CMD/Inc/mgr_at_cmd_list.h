@@ -52,8 +52,9 @@ enum  atcmd_idx_t {
 	// MAC commands
 	AT_KMAC,         /**< Index for change profile */
 
-	// Prepass command
-	AT_PREPASS_EN,        /**< Enable prepass, not implemented */
+	// SWS commands
+	AT_SWSREAD,       /**< Index for SWS read command */
+	AT_SWSCFG,        /**< Index for SWS config command */
 
 	ATCMD_MAX_COUNT,
 	ATCMD_UNKNOWN_COMMAND = ATCMD_MAX_COUNT

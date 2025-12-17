@@ -30,6 +30,7 @@
 #include "mgr_log.h"
 #include "mcu_nvm.h"
 #include "mcu_aes.h"
+#include "sws.h"
 
 
 /* Functions -----------------------------------------------------------------*/
@@ -94,7 +95,7 @@ bool bMGR_AT_CMD_SECKEY_cmd(uint8_t *pu8_cmdParamString __attribute__((unused)),
 		sec_key_str[32] = '\0';
 		MCU_AT_CONSOLE_send("+SECKEY=%s\r\n", sec_key_str);
 
-		return bMGR_AT_CMD_logSucceedMsg();
+		return true;
 	} else if (e_exec_mode == ATCMD_ACTION_MODE) {
 		while(pu8_cmdParamString[strlen((char*)pu8_cmdParamString) - 1] == '\r' ||
 				pu8_cmdParamString[strlen((char*)pu8_cmdParamString) - 1] == '\n')
@@ -398,6 +399,45 @@ bool bMGR_AT_CMD_TCXO_cmd(uint8_t *pu8_cmdParamString __attribute__((unused)),
 		return bMGR_AT_CMD_logFailedMsg(ERROR_UNKNOWN_AT_CMD);
 	}
 }
+
+bool bMGR_AT_CMD_SWSREAD_cmd(uint8_t *pu8_cmdParamString,
+                             enum atcmd_type_t e_exec_mode)
+{
+    (void)pu8_cmdParamString;
+
+    if (e_exec_mode != ATCMD_STATUS_MODE) {
+        return bMGR_AT_CMD_logFailedMsg(ERROR_PARAMETER_FORMAT);
+    }
+
+    float v = SWS_ReadVoltageOnce();
+    if (v < 0.0f) {
+        return bMGR_AT_CMD_logFailedMsg(ERROR_PARAMETER_FORMAT);
+    }
+
+    uint32_t mv = (uint32_t)(v * 1000.0f);
+    MCU_AT_CONSOLE_send("+SWSREAD=%lu\r\n", (unsigned long)mv);
+
+    return bMGR_AT_CMD_logSucceedMsg();
+}
+
+bool bMGR_AT_CMD_SWSCFG_cmd(uint8_t *pu8_cmdParamString,
+                            enum atcmd_type_t e_exec_mode)
+{
+    if (e_exec_mode != ATCMD_ACTION_MODE) {
+        return bMGR_AT_CMD_logFailedMsg(ERROR_PARAMETER_FORMAT);
+    }
+
+    unsigned int sub_mv = 0;
+    unsigned int surf_mv = 0;
+
+    if (sscanf((char *)pu8_cmdParamString, "=%u,%u", &sub_mv, &surf_mv) != 2) {
+        return bMGR_AT_CMD_logFailedMsg(ERROR_PARAMETER_FORMAT);
+    }
+
+    SWS_SetThresholds(sub_mv / 1000.0f, surf_mv / 1000.0f);
+    return bMGR_AT_CMD_logSucceedMsg();
+}
+
 
 /**
  * @}

@@ -13,6 +13,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include <stdbool.h>
 #include <stdlib.h>
+#include "sws.h"
 #include "kns_q.h"
 #include "kns_mac.h"
 #include "kns_cfg.h"
@@ -385,6 +386,8 @@ void KNS_APP_gui_init(void *context)
 		kns_assert(0);
 	}
 
+	SWS_Init();
+	SWS_TimerInit(1000);   // 1 s period
 }
 
 void KNS_APP_gui_loop(void)
@@ -398,10 +401,16 @@ void KNS_APP_gui_loop(void)
 #if defined(USE_UART_DRIVER)
 	uint8_t *pu8_atcmd = NULL;
 	pu8_atcmd = MGR_AT_CMD_popNextAt();
-	if (pu8_atcmd != NULL)
+	if (pu8_atcmd != NULL) {
 		MGR_AT_CMD_decodeAt(pu8_atcmd);  // @todo: return code is not used ?
+	}
 	MGR_AT_CMD_macEvtProcess();
 #endif
+
+	/* ---- SWS periodic check ---- */
+	if (SWS_TimerPollAndClear()) {
+	    SWS_PeriodicTask();
+	}
 }
 
 /**

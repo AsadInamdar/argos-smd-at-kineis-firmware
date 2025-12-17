@@ -26,6 +26,8 @@
 #include "lpm_cli_kstk.h"
 #include "mgr_log.h"
 
+#define LPM_STOP_ENABLED
+
 #pragma GCC visibility push(default)
 
 /* Defines -------------------------------------------------------------------*/

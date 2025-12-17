@@ -127,6 +127,7 @@ const char libknsrf_wl_info[] = "N/A";
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
+static void MX_ADC_Init(void);   /* ADC init for PA10 / ADC_IN6 */
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -284,6 +285,9 @@ static void IDLE_task(void)
 
 /* USER CODE END 0 */
 
+/* Global ADC handle for SWS (PA10 / ADC_IN6) */
+ADC_HandleTypeDef hadc;
+
 /**
   * @brief  The application entry point.
   * @retval int
@@ -361,6 +365,7 @@ int main(void)
 #if defined(USE_SPI_DRIVER)
   MX_SPI1_Init();
 #endif
+  MX_ADC_Init();   /* ADC for SWS on PA10 / ADC_IN6 */
   /* USER CODE BEGIN 2 */
 
 #ifdef DEBUG
@@ -498,7 +503,7 @@ int main(void)
   }
 
   /** End of init sequence, set LPM as runtime mode before starting all tasks */
-  LPM_forceMode(LOW_POWER_MODE_NONE);
+  LPM_forceMode(LOW_POWER_MODE_STOP); // force STOP2 as runtime low-power mode
 
   /** Start all tasks */
   KNS_OS_main();
@@ -571,6 +576,49 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+/**
+  * @brief ADC initialization for PA10 / ADC_IN6
+  * @retval None
+  */
+static void MX_ADC_Init(void)
+{
+    ADC_ChannelConfTypeDef sConfig = {0};
+
+    /* Enable ADC clock */
+    __HAL_RCC_ADC_CLK_ENABLE();
+
+    /* Configure global ADC parameters */
+    hadc.Instance = ADC;
+    hadc.Init.ClockPrescaler        = ADC_CLOCK_SYNC_PCLK_DIV2;
+    hadc.Init.Resolution            = ADC_RESOLUTION_12B;
+    hadc.Init.DataAlign             = ADC_DATAALIGN_RIGHT;
+    hadc.Init.ScanConvMode          = ADC_SCAN_DISABLE;
+    hadc.Init.EOCSelection          = ADC_EOC_SINGLE_CONV;
+    hadc.Init.LowPowerAutoWait      = DISABLE;
+    hadc.Init.ContinuousConvMode    = DISABLE;
+    hadc.Init.NbrOfConversion       = 1;
+    hadc.Init.DiscontinuousConvMode = DISABLE;
+    hadc.Init.ExternalTrigConv      = ADC_SOFTWARE_START;
+    hadc.Init.ExternalTrigConvEdge  = ADC_EXTERNALTRIGCONVEDGE_NONE;
+    hadc.Init.DMAContinuousRequests = DISABLE;
+    hadc.Init.Overrun               = ADC_OVR_DATA_OVERWRITTEN;
+
+    if (HAL_ADC_Init(&hadc) != HAL_OK)
+    {
+        Error_Handler();
+    }
+
+    /* Configure regular channel: PA10 = ADC_IN6 */
+    sConfig.Channel      = ADC_CHANNEL_6;
+    sConfig.Rank         = ADC_REGULAR_RANK_1;
+    sConfig.SamplingTime = ADC_SAMPLETIME_79CYCLES_5;
+
+    if (HAL_ADC_ConfigChannel(&hadc, &sConfig) != HAL_OK)
+    {
+        Error_Handler();
+    }
+}
 
 /* USER CODE END 4 */
 

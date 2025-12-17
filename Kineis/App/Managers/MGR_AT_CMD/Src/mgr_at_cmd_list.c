@@ -51,6 +51,11 @@ const struct atcmd_desc_t cas_atcmd_list_array[ATCMD_MAX_COUNT] = {
 
 	/**< MAC commands (not functionnal, only to avoid GUI to crash) */
 	{ "AT+KMAC",          7, bMGR_AT_CMD_KMAC_cmd},
+
+	/**< SWS commands */
+    { "AT+SWSREAD", 10, bMGR_AT_CMD_SWSREAD_cmd },
+    { "AT+SWSCFG",  9,  bMGR_AT_CMD_SWSCFG_cmd },
+
 };
 
 /**
