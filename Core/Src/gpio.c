@@ -68,24 +68,25 @@ void MX_GPIO_Init(void)
    * PA1 = SPI_SCK
    * PA2 = UART_TX
    * PA3 = UART_RX
+   * PA10 = ADC_IN6 (SWS sensor)
    * PA13 = SWDIO
    * PA14 = SWCLK
    * PA15 = SPI NSS
    *
    * Options available with Argos SMD
-   * PA9 / PA10  set to analog but can be used with I2C
+   * PA9 = Set to analog but can be used with I2C_SCL
    * PA11 = Set to analog but can be used to DBG_RF-NRST
    * PA12 = Set to analog but can be used to DBG_RF-BUSY
    */
 #if defined(USE_SPI_DRIVER)
   GPIO_InitStruct.Pin = GPIO_PIN_0 | GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_6 |
-		  	  	  	  	  GPIO_PIN_7 | GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_10 | GPIO_PIN_11 |
+		  	  	  	  	  GPIO_PIN_7 | GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_11 |
                         GPIO_PIN_12;
   GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
 
 #elif defined(USE_UART_DRIVER)
   GPIO_InitStruct.Pin = GPIO_PIN_0 | GPIO_PIN_1 | GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_6 |
-		  	  	  	  	  GPIO_PIN_7 | GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_10 | GPIO_PIN_11 |
+		  	  	  	  	  GPIO_PIN_7 | GPIO_PIN_8 | GPIO_PIN_9 | GPIO_PIN_11 |
 						  GPIO_PIN_12 | GPIO_PIN_15;
   GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
 #endif
@@ -148,8 +149,9 @@ void MX_GPIO_Init(void)
   HAL_GPIO_Init(PA_PSU_SEL_GPIO_Port, &GPIO_InitStruct);
   HAL_GPIO_WritePin(PA_PSU_SEL_GPIO_Port, PA_PSU_SEL_Pin, GPIO_PIN_SET);
 
-  /* Configure PA9 and PA10 as analog (Hi-Z when off) */
-  GPIO_InitStruct.Pin = GPIO_PIN_9 | GPIO_PIN_10;
+  /* Configure PA9 as analog (Hi-Z when off)
+   * Note: PA10 is used for ADC (SWS sensor) and configured by HAL_ADC_MspInit() */
+  GPIO_InitStruct.Pin = GPIO_PIN_9;
   GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);

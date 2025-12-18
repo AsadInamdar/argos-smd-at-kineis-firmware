@@ -87,6 +87,29 @@ void KNS_APP_gui_init(void *context);
  */
 void KNS_APP_gui_loop(void);
 
+/** @brief Init function for the tracker application
+ *
+ * This application initializes the tracker application with automatic SWS monitoring
+ * and MAC profile initialization.
+ *
+ * This fct is expected to run once at each uC's reset (start-up or LPM wakeup), and before the
+ * KNS_APP_tracker_loop fct is started/resumed.
+ *
+ * @param[in] context some handler on required HW setting (e.g., UART handle for logging)
+ */
+void KNS_APP_tracker_init(void *context);
+
+/** @brief Main loop for the tracker application
+ *
+ * This application automatically monitors the SWS (Subsea Water Sensor) state and triggers
+ * periodic TX transmissions when underwater is detected. The application:
+ * * Processes MAC events from the Kineis library
+ * * Monitors SWS state changes (underwater/surface)
+ * * Automatically sends periodic TX messages when underwater
+ * * Manages state machine for tracker operation
+ */
+void KNS_APP_tracker_loop(void);
+
 #endif // end KNS_APP_H
 
 /**

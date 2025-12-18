@@ -43,6 +43,7 @@
 enum KNS_OS_taskHdlr_t {
 	KNS_OS_TASK_APP,  /**< APPlication task */
 	KNS_OS_TASK_MAC,  /**< Kineis stack(MAC) task */
+	KNS_OS_TASK_SWS,  /**< Sea Water Switch (SWS) detection task */
 	KNS_OS_TASK_IDLE, /**< IDLE task, falling down there when no more things to do */
 	KNS_OS_TASK_MAX   /**< number of tasks */
 };

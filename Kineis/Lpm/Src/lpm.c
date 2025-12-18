@@ -389,8 +389,9 @@ void GPIO_DisableAllToAnalogInput(void)
 	HAL_GPIO_WritePin(PA_PSU_SEL_GPIO_Port, PA_PSU_SEL_Pin, GPIO_PIN_SET);
 	HAL_GPIO_WritePin(PA_PSU_EN_GPIO_Port, PA_PSU_EN_Pin, GPIO_PIN_RESET);
 
+  /* GPIOA clock must remain enabled for ADC (PA10 = ADC_IN6 for SWS sensor) */
   /* Disable GPIOs clock */
-  __HAL_RCC_GPIOA_CLK_DISABLE();
+  /* __HAL_RCC_GPIOA_CLK_DISABLE(); */  /* Commented out - ADC needs GPIOA clock */
 }
 
 void LPM_init(void)

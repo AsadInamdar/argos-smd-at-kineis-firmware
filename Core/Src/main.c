@@ -58,13 +58,16 @@
  * GUI APP is about AT commands support sent to device from GUI or SERIAL hyperterminal).
  * @note both flags are exclusive as standalone app will send periodic frame indefinitively
  */
-#if !defined(USE_STDALONE_APP) && !defined(USE_GUI_APP)
+#if !defined(USE_STDALONE_APP) && !defined(USE_GUI_APP) && !defined(USE_TRACKER_APP)
 //#define USE_STDALONE_APP
-#define USE_GUI_APP
+//#define USE_GUI_APP
+#define USE_TRACKER_APP  // Default to TRACKER app if none specified
 #endif
 
-#if defined(USE_STDALONE_APP) && defined(USE_GUI_APP)
-#error "USE_STDALONE_APP/USE_GUI_APP: Cannot build FW with both APPs, select only one."
+#if (defined(USE_STDALONE_APP) && defined(USE_GUI_APP)) || \
+    (defined(USE_STDALONE_APP) && defined(USE_TRACKER_APP)) || \
+    (defined(USE_GUI_APP) && defined(USE_TRACKER_APP))
+#error "Cannot build FW with multiple APPs, select only one: USE_STDALONE_APP, USE_GUI_APP, or USE_TRACKER_APP"
 #endif
 
 #include "stm32wlxx_it.h"
@@ -86,6 +89,8 @@
 #endif
 #include "lpm.h"
 #include "mgr_log.h"
+#include "adc.h"
+#include "mgr_sws.h"
 
 /** Assembly function used to initialize SRAM2 .bss and .data sections. It is based on the same
  * model as the Reset_Handler (cf startup_*.s file) regarding the whole RAM memory
@@ -183,7 +188,7 @@ void assertMspOverflow(void)
  *
  * This task is called at last position when there is absolutely nothing else to do in other tasks.
  * Thus, its main purpose is to go into low power mode.
- *  
+ *
  * @note When Standby LPM is supported and GUI application is runnin, a 10s delay is added before
  * going to STANDBY in a way to let user to enter a new AT cmd from UART if wanted.
  *
@@ -253,9 +258,18 @@ static void IDLE_task(void)
 #endif
 #endif
 
+  /* ---- KINEIS TRACKER APP -------------------------------------------------------------------- */
+
+#if defined(USE_TRACKER_APP)
+  /* TRACKER app keeps SysTick running for timing-based operations
+   * We just return here without entering LPM to keep HAL_GetTick() working
+   */
+  assertMspOverflow();
+  /* No LPM enter - keep SysTick active */
+
   /* ---- KINEIS STDLN APP ---------------------------------------------------------------------- */
 
-#ifdef USE_STDALONE_APP
+#elif defined(USE_STDALONE_APP)
 #ifdef USE_BAREMETAL
   uint32_t prim;
 
@@ -361,6 +375,7 @@ int main(void)
 #if defined(USE_SPI_DRIVER)
   MX_SPI1_Init();
 #endif
+  MX_ADC_Init();
   /* USER CODE BEGIN 2 */
 
 #ifdef DEBUG
@@ -429,11 +444,28 @@ int main(void)
     MGR_LOG_DEBUG("- libkineis.a   %s\r\n", libkineis_info);
     MGR_LOG_DEBUG("- libknsrf_wl.a %s\r\n", libknsrf_wl_info);
     MGR_LOG_DEBUG("\r\n");
+
+    /** Display which application mode is compiled */
+#if defined(USE_TRACKER_APP)
+    MGR_LOG_DEBUG("========================================\r\n");
+    MGR_LOG_DEBUG("  APPLICATION MODE: TRACKER\r\n");
+    MGR_LOG_DEBUG("========================================\r\n");
+#elif defined(USE_GUI_APP)
+    MGR_LOG_DEBUG("========================================\r\n");
+    MGR_LOG_DEBUG("  APPLICATION MODE: GUI\r\n");
+    MGR_LOG_DEBUG("========================================\r\n");
+#elif defined(USE_STDALONE_APP)
+    MGR_LOG_DEBUG("========================================\r\n");
+    MGR_LOG_DEBUG("  APPLICATION MODE: STANDALONE\r\n");
+    MGR_LOG_DEBUG("========================================\r\n");
+#endif
+
     break;
   }
 
   /** LPM managment: Initialize and register Kineis stack client */
   LPM_init();
+
 
   /** ---------------------------------------------------------------------------------------------
    * ---- KINEIS STACK MANDATORY RESSOURCES ---- START---------------------------------------------
@@ -450,23 +482,38 @@ int main(void)
    * ----------------------------------------------------------------------------------------------
    */
 
+  /** Register SWS (Sea Water Switch) task */
+  MGR_LOG_DEBUG("Registering SWS task (handler=%d, max=%d)...\r\n", KNS_OS_TASK_SWS, KNS_OS_TASK_MAX);
+  assert_param(KNS_OS_registerTask(KNS_OS_TASK_SWS, MGR_SWS_task) == KNS_STATUS_OK);
+  MGR_LOG_DEBUG("SWS task registered successfully\r\n");
+
   /** Register APPlication task and IDLE task
    *
    * @note The Idle task is required to call the low power mode managment only
    * */
 #if defined(USE_STDALONE_APP)
+  MGR_LOG_DEBUG("*** APP MODE: STANDALONE ***\r\n");
   assert_param(KNS_OS_registerTask(KNS_OS_TASK_APP, KNS_APP_stdln_loop) == KNS_STATUS_OK);
   //assert_param(KNS_OS_registerTask(KNS_OS_TASK_APP, KNS_APP_stdalone_stressTest) == KNS_STATUS_OK);
 #elif defined (USE_GUI_APP)
+  MGR_LOG_DEBUG("*** APP MODE: GUI ***\r\n");
 
 #if defined(USE_SPI_DRIVER)
-  MGR_LOG_DEBUG("Running SPI version");
+  MGR_LOG_DEBUG("Running SPI version\r\n");
   KNS_APP_gui_init(&hspi1);
 #else
+  MGR_LOG_DEBUG("Running UART version\r\n");
   KNS_APP_gui_init(&hlpuart1);
 #endif
 
   assert_param(KNS_OS_registerTask(KNS_OS_TASK_APP, KNS_APP_gui_loop) == KNS_STATUS_OK);
+#elif defined(USE_TRACKER_APP)
+  MGR_LOG_DEBUG("*** APP MODE: TRACKER ***\r\n");
+  KNS_APP_tracker_init(&hlpuart1);
+  assert_param(KNS_OS_registerTask(KNS_OS_TASK_APP, KNS_APP_tracker_loop) == KNS_STATUS_OK);
+  MGR_LOG_DEBUG("Tracker app registered successfully\r\n");
+#else
+  #error "No application mode defined! Define USE_STDALONE_APP, USE_GUI_APP, or USE_TRACKER_APP"
 #endif
   assert_param(KNS_OS_registerTask(KNS_OS_TASK_IDLE, IDLE_task) == KNS_STATUS_OK);
 
@@ -500,6 +547,8 @@ int main(void)
   /** End of init sequence, set LPM as runtime mode before starting all tasks */
   LPM_forceMode(LOW_POWER_MODE_NONE);
 
+  /** Initialize SWS (Sea Water Switch) manager */
+  MGR_SWS_init();
   /** Start all tasks */
   KNS_OS_main();
 
