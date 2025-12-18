@@ -318,6 +318,9 @@ endif
 ifeq ($(APP),STDLN)
 BUILD_VERSION := $(BUILD_VERSION)_stdln
 endif
+ifeq ($(APP),TRACKER)
+BUILD_VERSION := $(BUILD_VERSION)_tracker
+endif
 ifeq ($(MAC_PRFL), BASIC)
 BUILD_VERSION := $(BUILD_VERSION)_basic
 endif
